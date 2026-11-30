@@ -3,12 +3,10 @@ package com.nynaromanoff.inventory_service.consumer;
 import com.nynaromanoff.inventory_service.dto.ProductCreatedEvent;
 import com.nynaromanoff.inventory_service.service.InventoryService;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.amqp.core.Message;
 import org.springframework.amqp.rabbit.annotation.Exchange;
 import org.springframework.amqp.rabbit.annotation.Queue;
 import org.springframework.amqp.rabbit.annotation.QueueBinding;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
-import org.springframework.amqp.support.converter.MessageConverter;
 import org.springframework.stereotype.Component;
 
 @Component

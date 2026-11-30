@@ -10,8 +10,8 @@ services:
       - "5672:5672"
       - "15672:15672"
     environment:
-      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-saga}
-      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-saga_local_dev}
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-guest}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-guest}
     networks:
       - saga-network
     healthcheck:
@@ -27,6 +27,7 @@ services:
       - "9090:9090"
     volumes:
       - "./prometheus.yml:/etc/prometheus/prometheus.yml:ro"
+      - "./prometheus-password.txt:/etc/prometheus/prometheus-password.txt:ro"
     extra_hosts:
       - "host.docker.internal:host-gateway"
     networks:

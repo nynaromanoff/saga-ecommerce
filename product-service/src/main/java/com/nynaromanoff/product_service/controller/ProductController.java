@@ -1,6 +1,5 @@
 package com.nynaromanoff.product_service.controller;
 
-import com.nynaromanoff.product_service.dto.ProductCreatedEvent;
 import com.nynaromanoff.product_service.dto.ProductRequest;
 import com.nynaromanoff.product_service.dto.ProductResponse;
 import com.nynaromanoff.product_service.model.Product;

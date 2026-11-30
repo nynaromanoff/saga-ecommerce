@@ -22,10 +22,7 @@ public class OrderCreatedConsumer {
         this.paymentService = paymentService;
     }
 
-    @RabbitListener(bindings = @QueueBinding(
-            value = @Queue(value = RabbitMQConfig.PAYMENT_ORDER_QUEUE, durable = "true"),
-            exchange = @Exchange(value = RabbitMQConfig.ORDER_EXCHANGE, type = "fanout")
-    ))
+    @RabbitListener(queues = RabbitMQConfig.PAYMENT_ORDER_QUEUE)
     public void consumeOrderCreatedEvent(OrderCreatedEvent event) throws Exception {
         log.info("Evento recebido para o pedido {}. Iniciando pagamento.", event.orderId());
         paymentService.processOrderCreatedEvent(event);

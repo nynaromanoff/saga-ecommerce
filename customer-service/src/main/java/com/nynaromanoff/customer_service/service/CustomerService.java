@@ -12,9 +12,11 @@ import org.keycloak.admin.client.KeycloakBuilder;
 import org.keycloak.representations.idm.CredentialRepresentation;
 import org.keycloak.representations.idm.UserRepresentation;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -182,19 +184,15 @@ public class CustomerService {
     }
 
     @Transactional(readOnly = true)
-    public CustomerResponse findCurrentCustomer(Jwt jwt) {
-        String keycloakUserId = jwt.getSubject();
-        log.info(
-                "🔐 Buscando cliente autenticado pelo Keycloak ID: {}",
-                keycloakUserId
-        );
+    public CustomerResponse getCurrentCustomer(String keycloakUserId) {
+
         Customer customer = customerRepository
                 .findByKeycloakUserId(keycloakUserId)
-                .orElseThrow(() ->
-                        new IllegalArgumentException(
-                                "Cliente não localizado para o usuário autenticado."
-                        )
-                );
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Cliente não encontrado."
+                ));
+
         return toResponse(customer);
     }
 }

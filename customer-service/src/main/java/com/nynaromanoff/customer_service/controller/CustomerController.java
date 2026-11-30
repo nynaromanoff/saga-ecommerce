@@ -28,9 +28,8 @@ public class CustomerController {
 
     @GetMapping("/me")
     public ResponseEntity<CustomerResponse> me(@AuthenticationPrincipal Jwt jwt) {
-        return ResponseEntity.ok(
-                service.findCurrentCustomer(jwt)
-        );
+        CustomerResponse customer = service.getCurrentCustomer(jwt.getSubject());
+        return ResponseEntity.ok(customer);
     }
 
     @GetMapping("/{id}")

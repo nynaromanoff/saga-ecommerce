@@ -36,8 +36,8 @@ spring:
   rabbitmq:
     host: ${RABBITMQ_HOST:localhost}
     port: ${RABBITMQ_PORT:5672}
-    username: ${RABBITMQ_USER:saga}
-    password: ${RABBITMQ_PASSWORD:saga_local_dev}
+    username: ${RABBITMQ_USER:guest}
+    password: ${RABBITMQ_PASSWORD:guest}
     connection-timeout: 10000ms
     listener:
       simple:

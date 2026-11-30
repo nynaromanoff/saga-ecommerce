@@ -21,9 +21,6 @@ spring:
     url: jdbc:postgresql://localhost:5437/customer_db
     username: postgres
     password: admin
-    url: "${CUSTOMER_DATABASE_URL:jdbc:postgresql://localhost:5437/customer_db}"
-    username: ${POSTGRES_USER:postgres}
-    password: ${POSTGRES_PASSWORD:admin}
     driver-class-name: org.postgresql.Driver
 
   jpa:

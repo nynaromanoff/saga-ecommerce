@@ -9,7 +9,7 @@ spring:
 
   security:
     oauth2:
-      resourceserver:
+      resource-server:
         jwt:
           jwk-set-uri: "${KEYCLOAK_URL:http://localhost:8081}/realms/${KEYCLOAK_REALM:saga-ecommerce}/protocol/openid-connect/certs"
 
@@ -22,8 +22,8 @@ spring:
   rabbitmq:
     host: ${RABBITMQ_HOST:localhost}
     port: ${RABBITMQ_PORT:5672}
-    username: ${RABBITMQ_USER:saga}
-    password: ${RABBITMQ_PASSWORD:saga_local_dev}
+    username: ${RABBITMQ_USER:guest}
+    password: ${RABBITMQ_PASSWORD:guest}
 
   datasource:
     url: "${PRODUCT_DATABASE_URL:jdbc:postgresql://localhost:5436/product_db}"
