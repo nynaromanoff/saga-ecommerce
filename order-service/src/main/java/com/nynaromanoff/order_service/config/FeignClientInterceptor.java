@@ -20,7 +20,7 @@ public class FeignClientInterceptor implements RequestInterceptor {
             HttpServletRequest request = attributes.getRequest();
             String token = request.getHeader(AUTHORIZATION_HEADER);
 
-            if (token != null && !token.isEmpty()) {
+            if (token != null && !token.isBlank()) {
                 template.header(AUTHORIZATION_HEADER, token);
             }
         }

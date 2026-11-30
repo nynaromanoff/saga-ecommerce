@@ -31,11 +31,11 @@ public class Customer {
     private String lastName;
 
     @Email
-    @Column(nullable = false, length = 100)
+    @Column(unique= true, nullable = false, length = 100)
     private String email;
 
     @NotBlank(message = "O CPF não pode estar vazio!")
-    @Column(nullable = false, length = 11)
+    @Column(unique= true, nullable = false, length = 11)
     private String cpf;
 
     private String phone;

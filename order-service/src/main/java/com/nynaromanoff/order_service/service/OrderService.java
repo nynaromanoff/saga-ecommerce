@@ -7,19 +7,24 @@ import com.nynaromanoff.order_service.model.OrderItem;
 import com.nynaromanoff.order_service.model.OrderStatus;
 import com.nynaromanoff.order_service.producer.OrderProducer;
 import com.nynaromanoff.order_service.repository.OrderRepository;
-import jakarta.transaction.Transactional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.server.ResponseStatusException;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.math.BigDecimal;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 @Service
 public class OrderService {
@@ -144,17 +149,144 @@ public class OrderService {
                         repository.save(order);
                         log.warn("❌ Pedido ID {} CANCELADO por rejeição do cartão.", order.getId());
 
-                        List<ItemDTO> itensFila = order.getItems().stream()
-                                .map(item -> new ItemDTO(item.getProductSku(), item.getQuantity()))
-                                .toList();
+                        OrderFailedEvent failedEvent = new OrderFailedEvent(order.getId());
 
-                        OrderCreatedEvent failedEvent = OrderCreatedEvent.builder()
-                                .orderId(order.getId())
-                                .items(itensFila)
-                                .build();
-
-                        orderProducer.sendOrderFailedMessage(failedEvent); // Publica na exchange de falhas
+                        publishOrderFailedAfterCommit(failedEvent);
                     }
                 }, () -> log.error("Pedido não encontrado"));
+    }
+
+    @Transactional
+    public OrderResponse getOrderById(UUID orderId) {
+        CustomerResponse customer = customerClient.getCurrentCustomer();
+
+        Order order = repository.findByIdAndCustomerId(orderId, customer.id()).orElseThrow(() ->
+                new ResponseStatusException(HttpStatus.NOT_FOUND, "Pedido não encontrado."));
+
+        List<OrderItemResponse> items = order.getItems()
+                .stream()
+                .map(item -> new OrderItemResponse(
+                        item.getProductSku(),
+                        item.getQuantity(),
+                        item.getPrice()
+                )).toList();
+
+        return new OrderResponse(
+                order.getId(),
+                items,
+                order.getTotalValue(),
+                order.getStatus(),
+                order.getCreatedAt(),
+                order.getDeliveryStreet(),
+                order.getDeliveryNumber(),
+                order.getDeliveryZipCode()
+        );
+    }
+
+
+    @Transactional
+    public void handleInventoryReserved(InventoryReservedEvent event) {
+
+        repository.findByIdWithLock(event.orderId())
+                .ifPresentOrElse(order -> {
+
+                    if (order.getStatus() != OrderStatus.PENDING) {
+                        log.warn(
+                                "Pedido {} não está PENDING. Status atual: {}. Evento ignorado.",
+                                order.getId(),
+                                order.getStatus()
+                        );
+                        return;
+                    }
+
+                    order.setStatus(OrderStatus.CONFIRMED);
+                    repository.save(order);
+
+                    PaymentRequestedEvent paymentEvent =
+                            new PaymentRequestedEvent(
+                                    order.getId(),
+                                    order.getTotalValue()
+                            );
+
+                    // Publica somente depois do commit da transação.
+                    publishPaymentRequestedAfterCommit(paymentEvent);
+
+                    log.info(
+                            "✅ Estoque confirmado. Pagamento agendado para publicação após commit. Pedido: {}.",
+                            order.getId()
+                    );
+
+                }, () -> log.error(
+                        "Pedido {} não encontrado para confirmação de estoque.",
+                        event.orderId()
+                ));
+    }
+
+
+    @Transactional
+    public void handleInventoryReservationFailed(
+            InventoryReservationFailedEvent event
+    ) {
+
+        repository.findByIdWithLock(event.orderId())
+                .ifPresentOrElse(order -> {
+
+                    if (order.getStatus() != OrderStatus.PENDING) {
+                        log.warn(
+                                "Pedido {} não está PENDING. Status atual: {}. Falha ignorada.",
+                                order.getId(),
+                                order.getStatus()
+                        );
+                        return;
+                    }
+
+                    order.setStatus(OrderStatus.CANCELED);
+                    repository.save(order);
+
+                    log.warn(
+                            "❌ Pedido {} cancelado por falha na reserva de estoque. Motivo: {}",
+                            order.getId(),
+                            event.reason()
+                    );
+
+                }, () -> log.error("Pedido {} não encontrado para cancelamento.", event.orderId()));
+    }
+
+    private void publishPaymentRequestedAfterCommit(
+            PaymentRequestedEvent event
+    ) {
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+            throw new IllegalStateException(
+                    "Não existe uma transação ativa para registrar a publicação."
+            );
+        }
+
+        TransactionSynchronizationManager.registerSynchronization(
+                new TransactionSynchronization() {
+                    @Override
+                    public void afterCommit() {
+                        orderProducer.sendPaymentRequestedMessage(event);
+                    }
+                }
+        );
+    }
+
+    private void publishOrderFailedAfterCommit(OrderFailedEvent event) {
+
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+            throw new IllegalStateException(
+                    "Não existe uma transação ativa para registrar a publicação."
+            );
+        }
+
+        TransactionSynchronizationManager.registerSynchronization(
+                new TransactionSynchronization() {
+
+                    @Override
+                    public void afterCommit() {
+                        orderProducer.sendOrderFailedMessage(event);
+                    }
+                }
+        );
     }
 }

@@ -17,6 +17,15 @@ public class RabbitMQConfig {
     public static final String ORDER_EXCHANGE = "order.v1.order-created";
     public static final String ORDER_QUEUE = "order.created.inventory-queue";
 
+    public static final String ORDER_FAILED_EXCHANGE = "order.v1.failed-order";
+    public static final String ORDER_FAILED_QUEUE = "order.failed.inventory-queue";
+
+    public static final String INVENTORY_RESERVED_EXCHANGE =
+            "inventory.v1.inventory-reserved";
+
+    public static final String INVENTORY_RESERVATION_FAILED_EXCHANGE =
+            "inventory.v1.inventory-reservation-failed";
+
     @Bean
     public FanoutExchange productExchange() {
         return new FanoutExchange(PRODUCT_EXCHANGE);
@@ -25,6 +34,21 @@ public class RabbitMQConfig {
     @Bean
     public FanoutExchange orderExchange() {
         return new FanoutExchange(ORDER_EXCHANGE);
+    }
+
+    @Bean
+    public FanoutExchange orderFailedExchange() {
+        return new FanoutExchange(ORDER_FAILED_EXCHANGE);
+    }
+
+    @Bean
+    public FanoutExchange inventoryReservedExchange() {
+        return new FanoutExchange(INVENTORY_RESERVED_EXCHANGE);
+    }
+
+    @Bean
+    public FanoutExchange inventoryReservationFailedExchange() {
+        return new FanoutExchange(INVENTORY_RESERVATION_FAILED_EXCHANGE);
     }
 
     @Bean
@@ -39,12 +63,14 @@ public class RabbitMQConfig {
 
     @Bean
     public Binding bindingInventoryProduct() {
-        return BindingBuilder.bind(inventoryProductQueue()).to(productExchange());
+        return BindingBuilder.bind(inventoryProductQueue())
+                .to(productExchange());
     }
 
     @Bean
     public Binding bindingOrderCreatedInventory() {
-        return BindingBuilder.bind(orderCreatedInventoryQueue()).to(orderExchange());
+        return BindingBuilder.bind(orderCreatedInventoryQueue())
+                .to(orderExchange());
     }
 
     @Bean
